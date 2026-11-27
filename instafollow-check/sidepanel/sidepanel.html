@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>InstaFollow Check</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="brand-title">
+          <img src="../icons/icon-48.png" alt="" class="brand-logo" width="24" height="24">
+          <div>
+            <h1>InstaFollow Check</h1>
+            <p class="subtitle">Read-only Instagram follower comparison</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle Light / Dark / System theme" aria-label="Toggle theme">🌓</button>
+          <button type="button" id="open-full-tab-btn" class="ghost-btn" title="Open in a full browser tab">Full Tab ↗</button>
+        </div>
+      </div>
+
+      <!-- Member & Live Session Bar -->
+      <div class="session-card">
+        <div class="session-row">
+          <label class="field-inline" for="member-select">
+            <span class="field-label">👤 Viewing Member</span>
+            <select id="member-select" aria-label="Select saved member history">
+              <option value="">No saved scans yet</option>
+            </select>
+          </label>
+          <button type="button" id="manage-data-btn" class="ghost-btn" title="Manage snapshots, clear member history, or reset database">🗄️ Data</button>
+        </div>
+
+        <div class="live-status-row">
+          <div id="ig-session-pill" class="session-pill session-pill--idle">
+            <span id="ig-session-dot" class="status-dot"></span>
+            <span id="ig-session-text">Checking Instagram tab...</span>
+          </div>
+          <button type="button" id="refresh-session-btn" class="icon-btn" title="Re-check Instagram tab login" aria-label="Refresh Instagram session">🔄</button>
+        </div>
+
+        <div class="scan-controls-row">
+          <button type="button" id="scan-btn" class="primary-btn">🔍 Scan Current Account</button>
+          <button type="button" id="stop-scan-btn" class="danger-btn" hidden>⏹ Stop</button>
+          <select id="pace-select" class="compact-select" aria-label="Scan request pace">
+            <option value="safe">🐢 Safe Pace</option>
+            <option value="fast">⚡ Faster Pace</option>
+            <option value="ultrasafe">🛡️ Ultra-Safe</option>
+          </select>
+          <button type="button" id="import-btn" class="ghost-btn" title="Import Instagram Download Your Information (.zip or .json)">📥 Import</button>
+        </div>
+
+        <!-- Live Progress Area -->
+        <div id="scan-progress-box" class="progress-box" hidden>
+          <div class="progress-header">
+            <span id="scan-progress-label">Starting scan...</span>
+            <span id="scan-progress-count">0</span>
+          </div>
+          <progress id="scan-progress-bar" max="100" value="0"></progress>
+          <p id="scan-progress-hint" class="progress-hint"></p>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="status-banner" class="status-banner" hidden role="status" aria-live="polite"></div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="app-main">
+      <!-- Summary Metrics -->
+      <section id="summary-strip" class="summary-strip" aria-label="Scan summary" hidden>
+        <div class="stat-card stat-card--alert">
+          <span class="stat-emoji" aria-hidden="true">💔</span>
+          <strong id="stat-not-back">0</strong>
+          <span class="stat-label">Not Following</span>
+        </div>
+        <div class="stat-card stat-card--change">
+          <span class="stat-emoji" aria-hidden="true">👋</span>
+          <strong id="stat-unfollowed">—</strong>
+          <span class="stat-label">Unfollowed You</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-emoji" aria-hidden="true">🤝</span>
+          <strong id="stat-mutuals">0</strong>
+          <span class="stat-label">Mutuals</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-emoji" aria-hidden="true">🌟</span>
+          <strong id="stat-fans">0</strong>
+          <span class="stat-label">Fans</span>
+        </div>
+      </section>
+
+      <!-- Snapshot Meta Bar -->
+      <div id="snapshot-meta-bar" class="snapshot-meta-bar" hidden>
+        <span id="snapshot-meta-text"></span>
+        <button type="button" id="export-csv-btn" class="ghost-btn compact-btn" title="Export current tab as CSV">📤 CSV</button>
+      </div>
+
+      <!-- Navigation Tabs (Initial state rendered directly in HTML) -->
+      <div class="tabs-shell">
+        <div class="tablist" role="tablist" aria-label="Comparison views">
+          <button type="button" role="tab" id="tab-btn-not-following" aria-selected="true" data-tab="not-following">💔 Not Following <span class="tab-badge" id="badge-not-following">0</span></button>
+          <button type="button" role="tab" id="tab-btn-changes" aria-selected="false" data-tab="changes">📉 Changes <span class="tab-badge" id="badge-changes">0</span></button>
+          <button type="button" role="tab" id="tab-btn-following" aria-selected="false" data-tab="following">📋 Following <span class="tab-badge" id="badge-following">0</span></button>
+          <button type="button" role="tab" id="tab-btn-mutuals" aria-selected="false" data-tab="mutuals">🤝 Mutuals <span class="tab-badge" id="badge-mutuals">0</span></button>
+          <button type="button" role="tab" id="tab-btn-fans" aria-selected="false" data-tab="fans">🌟 Fans <span class="tab-badge" id="badge-fans">0</span></button>
+          <button type="button" role="tab" id="tab-btn-whitelist" aria-selected="false" data-tab="whitelist">🛡️ Whitelist <span class="tab-badge" id="badge-whitelist">0</span></button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Controls -->
+      <div id="filter-bar" class="filter-bar" hidden>
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔎</span>
+          <input type="search" id="search-input" placeholder="Search @username or name..." aria-label="Search accounts">
+        </div>
+        <div class="filter-toggles">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="hide-verified-toggle">
+            <span>☑️ Hide Verified</span>
+          </label>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="hide-whitelisted-toggle" checked>
+            <span>🛡️ Hide Whitelisted</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <section id="empty-state" class="empty-state">
+        <div class="empty-emoji" aria-hidden="true">📱🔍</div>
+        <h2>Ready to compare your Instagram lists</h2>
+        <p>Log into <strong>instagram.com</strong> in Chrome and click <strong>🔍 Scan Current Account</strong>, or click <strong>📥 Import</strong> to load an official Instagram data export (.zip or .json).</p>
+        <ul class="empty-highlights">
+          <li>💔 See everyone you follow who doesn't follow you back</li>
+          <li>📉 Track who unfollowed you since your last scan</li>
+          <li>👥 Automatically keeps separate history for you &amp; your partner</li>
+          <li>🔒 100% local &amp; read-only — never sends unfollow actions</li>
+        </ul>
+      </section>
+
+      <!-- Tab Panels -->
+      <section role="tabpanel" id="panel-not-following" aria-labelledby="tab-btn-not-following" tabindex="0">
+        <div id="list-not-following" class="user-list"></div>
+      </section>
+
+      <section role="tabpanel" id="panel-changes" aria-labelledby="tab-btn-changes" hidden>
+        <div id="changes-controls" class="changes-controls" hidden>
+          <label for="baseline-select">Compare latest scan against:</label>
+          <select id="baseline-select"></select>
+        </div>
+        <div id="list-changes" class="changes-container"></div>
+      </section>
+
+      <section role="tabpanel" id="panel-following" aria-labelledby="tab-btn-following" hidden>
+        <div id="list-following" class="user-list"></div>
+      </section>
+
+      <section role="tabpanel" id="panel-mutuals" aria-labelledby="tab-btn-mutuals" hidden>
+        <div id="list-mutuals" class="user-list"></div>
+      </section>
+
+      <section role="tabpanel" id="panel-fans" aria-labelledby="tab-btn-fans" hidden>
+        <div id="list-fans" class="user-list"></div>
+      </section>
+
+      <section role="tabpanel" id="panel-whitelist" aria-labelledby="tab-btn-whitelist" hidden>
+        <div id="list-whitelist" class="user-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Import Instagram Export Dialog -->
+  <dialog id="import-dialog" aria-labelledby="import-dialog-title">
+    <div class="dialog-head">
+      <h1 id="import-dialog-title">📥 Import Instagram Data Export</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="icon-btn" autofocus aria-label="Close import dialog">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p class="dialog-desc">
+        Upload your Instagram <strong>Download Your Information</strong> <code>.zip</code> file, or select both <code>followers_1.json</code> and <code>following.json</code>.
+      </p>
+      <label class="field-stack">
+        <span>👤 Save under Instagram @username</span>
+        <input type="text" id="import-username-input" placeholder="e.g. your_username" autocomplete="off" spellcheck="false">
+      </label>
+
+      <div id="import-dropzone" class="dropzone">
+        <input type="file" id="import-file-input" accept=".zip,.json" multiple>
+        <div class="dropzone-label">
+          <span class="dropzone-emoji" aria-hidden="true">📂</span>
+          <strong>Choose .zip or .json files</strong>
+          <small>or drag &amp; drop them here</small>
+        </div>
+        <div id="import-selected-files" class="selected-files"></div>
+      </div>
+
+      <p id="import-error-msg" class="form-error" hidden></p>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog">
+        <button type="submit" value="cancel" class="ghost-btn">Cancel</button>
+      </form>
+      <button type="button" id="import-submit-btn" class="primary-btn">Import &amp; Compare</button>
+    </div>
+  </dialog>
+
+  <!-- Manage Data & Clear History Dialog -->
+  <dialog id="manage-data-dialog" aria-labelledby="manage-data-title">
+    <div class="dialog-head">
+      <h1 id="manage-data-title">🗄️ Manage Saved History &amp; Database</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="icon-btn" autofocus aria-label="Close data manager">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <section class="manage-section">
+        <h2>📸 Snapshots for <span id="manage-active-name">Current Member</span></h2>
+        <div id="manage-snapshots-list" class="manage-list"></div>
+      </section>
+
+      <section class="manage-section">
+        <h2>👥 Clear History for Specific Member</h2>
+        <p class="dialog-desc">Remove scan history for one person (e.g. yourself or your partner) while keeping everyone else's data intact.</p>
+        <label class="checkbox-pill">
+          <input type="checkbox" id="keep-whitelist-checkbox">
+          <span>Keep member's 🛡️ Whitelist when clearing history</span>
+        </label>
+        <div id="manage-members-list" class="manage-list"></div>
+      </section>
+
+      <section class="manage-section manage-section--danger">
+        <h2>⚠️ Clear Entire Database</h2>
+        <p class="dialog-desc">Permanently delete all saved members, scan snapshots, whitelists, and settings from this browser.</p>
+        <div class="danger-confirm-row">
+          <button type="button" id="clear-all-trigger-btn" class="danger-btn">🗑️ Clear Entire Database</button>
+          <div id="clear-all-confirm-group" class="confirm-inline" hidden>
+            <span class="confirm-note">Delete everything?</span>
+            <button type="button" id="clear-all-cancel-btn" class="ghost-btn">Cancel</button>
+            <button type="button" id="clear-all-confirm-btn" class="danger-btn">Yes, Wipe All</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog">
+        <button type="submit" value="close" class="primary-btn">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "InstaFollow Check — Followers & Following Comparison",
+  "version": "1.0.0",
+  "description": "Compare your Instagram following and followers lists with emoji badges, track unfollowers since last scan, and manage multi-account history locally.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "unlimitedStorage",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.instagram.com/*",
+    "https://*.instagram.com/*"
+  ],
+  "action": {
+    "default_title": "Open InstaFollow Check",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "content/instagram-scanner.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
